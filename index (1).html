@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GymTracker">
+<meta name="theme-color" content="#0a0a0f">
+<title>GymTracker</title>
+<style>
+:root {
+  --bg:#0a0a0f; --surface:#13131a; --surface2:#1c1c27; --border:#2a2a3a;
+  --accent:#e8ff47; --accent2:#47c8ff; --text:#f0f0f5; --muted:#6b6b85;
+  --danger:#ff4757; --success:#47ffb8; --warn:#ffb347;
+  --r:16px; --sb:env(safe-area-inset-bottom,20px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif}
+#app{display:flex;flex-direction:column;height:100%;height:-webkit-fill-available}
+#screen{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 0 calc(80px + var(--sb))}
+#screen::-webkit-scrollbar{display:none}
+
+/* NAV */
+nav{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 10px;background:var(--bg);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.nav-title{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:2px;color:var(--accent)}
+.nav-sub{font-size:12px;color:var(--muted);margin-top:-2px}
+
+/* TABS */
+#tabs{display:flex;background:var(--surface);border-top:1px solid var(--border);padding-bottom:var(--sb);position:sticky;bottom:0;z-index:100}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 0 8px;gap:4px;cursor:pointer;color:var(--muted);font-size:10px;font-weight:500;letter-spacing:.5px;text-transform:uppercase}
+.tab svg{width:22px;height:22px}
+.tab.active{color:var(--accent)}
+
+/* PAGES */
+.page{display:none;padding:20px}
+.page.active{display:block}
+
+/* TYPOGRAPHY */
+h2{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1.5px;margin-bottom:16px}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:6px}
+
+/* WORKOUT GRID */
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.wbtn{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 12px;cursor:pointer;text-align:left;transition:all .15s}
+.wbtn:active{transform:scale(.97)}
+.wbtn.sel{border-color:var(--accent);background:rgba(232,255,71,.06)}
+.wletter{font-family:'Bebas Neue',sans-serif;font-size:36px;color:var(--accent);line-height:1}
+.wname{font-size:12px;color:var(--muted);margin-top:3px}
+
+/* WARMUP */
+.warmup-item{display:flex;align-items:center;gap:12px;background:var(--surface2);border-radius:10px;padding:12px;margin-bottom:6px;border:1px solid var(--border)}
+.warmup-icon{width:38px;height:38px;background:rgba(71,200,255,.12);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid rgba(71,200,255,.3);font-size:16px}
+.warmup-info{flex:1;min-width:0}
+.warmup-name{font-size:14px;font-weight:600;color:var(--accent2);cursor:pointer;text-decoration:underline;text-decoration-color:rgba(71,200,255,.3);text-underline-offset:3px}
+.warmup-name:active{opacity:.7}
+.warmup-dur{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* EXERCISE ITEM */
+.ex-item{background:var(--surface2);border-radius:12px;padding:14px;margin-bottom:8px;border:1px solid var(--border)}
+.ex-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px}
+.ex-name{font-size:15px;font-weight:600;color:var(--accent2);cursor:pointer;text-decoration:underline;text-decoration-color:rgba(71,200,255,.3);text-underline-offset:3px;line-height:1.3}
+.ex-name:active{opacity:.7}
+.ex-meta{font-size:11px;color:var(--muted);margin-top:2px}
+.ex-tip{font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.4}
+.sets-row{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.chip{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:4px 10px;font-size:12px;color:var(--muted);cursor:pointer;transition:all .15s}
+.chip.done{background:rgba(232,255,71,.1);border-color:var(--accent);color:var(--accent)}
+.log-row{display:flex;gap:8px;align-items:center}
+.inp{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;outline:none;text-align:center;min-width:0}
+.inp:focus{border-color:var(--accent)}
+.log-btn{background:var(--accent);color:var(--bg);border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap;flex-shrink:0}
+.log-btn:active{transform:scale(.95)}
+.last-log{font-size:11px;color:var(--muted);margin-top:6px}
+.ss-tag{background:rgba(71,200,255,.1);border:1px solid rgba(71,200,255,.3);border-radius:6px;padding:2px 8px;font-size:11px;color:var(--accent2);flex-shrink:0}
+
+/* TIMER */
+.timer-bar{background:var(--surface2);border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;border:1px solid var(--border)}
+.timer-val{font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--accent2);letter-spacing:2px}
+.timer-lbl{font-size:12px;color:var(--muted)}
+.start-btn{width:100%;background:var(--accent);color:var(--bg);border:none;border-radius:14px;padding:16px;font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:2px;cursor:pointer;margin-bottom:10px;display:block}
+.start-btn:active{opacity:.88;transform:scale(.98)}
+.start-btn.sec{background:transparent;border:1px solid var(--border);color:var(--text);font-size:16px}
+
+/* MODAL */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:1000;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.mo.open{opacity:1;pointer-events:all}
+.mo-box{background:var(--surface);border-radius:24px 24px 0 0;padding:20px 20px calc(24px + var(--sb));width:100%;max-height:88vh;overflow-y:auto;transform:translateY(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);border-top:1px solid var(--border)}
+.mo.open .mo-box{transform:translateY(0)}
+.mo-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 16px}
+.mo-title{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;margin-bottom:4px;color:var(--accent2)}
+.mo-sub{font-size:13px;color:var(--muted);margin-bottom:18px}
+
+/* GUIDE CONTENT */
+.guide-section{margin-bottom:18px}
+.guide-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px;font-weight:600}
+.guide-steps{list-style:none;padding:0}
+.guide-steps li{font-size:14px;line-height:1.6;color:var(--text);padding:8px 0 8px 28px;border-bottom:1px solid var(--border);position:relative}
+.guide-steps li:last-child{border-bottom:none}
+.guide-steps li::before{position:absolute;left:0;font-weight:700;font-size:13px}
+.steps li::before{content:counter(step);counter-increment:step;background:var(--accent2);color:var(--bg);width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;top:10px}
+.steps{counter-reset:step}
+.bad li::before{content:'✗';color:var(--danger)}
+.good li::before{content:'✓';color:var(--success)}
+.warn-box{background:rgba(255,179,71,.08);border:1px solid rgba(255,179,71,.3);border-radius:10px;padding:12px;margin-bottom:18px;font-size:13px;color:var(--warn);line-height:1.5}
+.warn-box strong{display:block;margin-bottom:4px}
+.mo-close{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;cursor:pointer;margin-top:8px}
+
+/* PROGRESS */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.stat-card{background:var(--surface2);border-radius:12px;padding:14px;border:1px solid var(--border)}
+.stat-val{font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--accent);line-height:1}
+.stat-lbl{font-size:12px;color:var(--muted);margin-top:2px}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:16px}
+.chart-title{font-size:14px;font-weight:600;margin-bottom:12px}
+canvas{display:block;width:100%}
+.ex-sel{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;width:100%;margin-bottom:12px;-webkit-appearance:none}
+.hist-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.hist-item:last-child{border-bottom:none}
+.hist-date{font-size:12px;color:var(--muted)}
+.hist-val{font-size:14px;font-weight:600;color:var(--accent)}
+
+/* SETTINGS */
+.s-item{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)}
+.s-lbl{font-size:15px}
+.s-val{font-size:13px;color:var(--muted)}
+.danger-btn{width:100%;background:rgba(255,71,87,.1);border:1px solid var(--danger);border-radius:12px;padding:14px;color:var(--danger);font-family:'DM Sans',sans-serif;font-size:15px;cursor:pointer;margin-top:12px}
+.info-card{background:var(--surface2);border-radius:12px;padding:16px;margin-bottom:12px;border:1px solid var(--border);font-size:13px;line-height:1.75;color:var(--muted)}
+.info-card strong{color:var(--text)}
+.sh{font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:1px;margin:18px 0 10px;color:var(--accent2)}
+
+/* FINISH */
+.finish{text-align:center;padding:30px 0}
+
+/* TOAST */
+.toast{position:fixed;bottom:calc(90px + var(--sb));left:50%;transform:translateX(-50%) translateY(20px);background:var(--success);color:var(--bg);border-radius:10px;padding:10px 18px;font-size:14px;font-weight:600;z-index:2000;opacity:0;transition:all .3s;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* hint underline pulse */
+@keyframes hint{0%,100%{text-decoration-color:rgba(71,200,255,.3)}50%{text-decoration-color:rgba(71,200,255,.9)}}
+.ex-name,.warmup-name{animation:hint 2.5s ease-in-out infinite}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav>
+    <div><div class="nav-title">GYMTRACKER</div><div class="nav-sub" id="nav-date"></div></div>
+    <div style="text-align:right">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--accent2)" id="streak">0🔥</div>
+      <div class="nav-sub">série</div>
+    </div>
+  </nav>
+
+  <div id="screen">
+    <!-- HOME -->
+    <div class="page active" id="page-home">
+      <div class="lbl" style="margin-bottom:10px">Vyber trénink</div>
+      <div class="wgrid" id="wgrid"></div>
+      <div id="warmup-sec" style="display:none">
+        <h2>🔥 ROZCVIČKA</h2>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Klikni na název rozcvičky pro návod →</p>
+        <div id="warmup-list"></div>
+        <button class="start-btn" style="margin-top:14px" onclick="startWorkout()">ZAČÍT TRÉNINK →</button>
+      </div>
+      <div id="workout-sec" style="display:none"></div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="page" id="page-progress">
+      <h2>📈 PROGRES</h2>
+      <div class="stats-grid" id="stats-grid"></div>
+      <div class="chart-card"><div class="chart-title">Objem tréninků</div><canvas id="volChart"></canvas></div>
+      <div class="chart-card">
+        <div class="chart-title">Maximální váha – cvik</div>
+        <select class="ex-sel" id="ex-sel" onchange="updateExChart()"></select>
+        <canvas id="exChart"></canvas>
+      </div>
+      <div class="chart-card"><div class="chart-title">Poslední záznamy</div><div id="hist-list"></div></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <h2>⚙️ NASTAVENÍ</h2>
+      <div class="card">
+        <div class="s-item"><span class="s-lbl">Záznamy</span><span class="s-val" id="tot-logs">0</span></div>
+        <div class="s-item"><span class="s-lbl">Tréninky</span><span class="s-val" id="tot-w">0</span></div>
+        <div class="s-item"><span class="s-lbl">Verze</span><span class="s-val">3.0</span></div>
+      </div>
+      <div class="sh">📱 JAK OTEVŘÍT V SAFARI</div>
+      <div class="info-card">
+        <div style="margin-bottom:10px"><strong>1. Stáhni soubor</strong><br>Klikni na šipku ↓ vedle názvu souboru v Claude.</div>
+        <div style="margin-bottom:10px"><strong>2. Otevři Soubory</strong><br>iPhone → aplikace Soubory → Stažené soubory.</div>
+        <div style="margin-bottom:10px"><strong>3. Klikni na index.html</strong><br>Automaticky se otevře v Safari.</div>
+        <div style="margin-bottom:10px"><strong>4. Přidej na plochu</strong><br>Safari → ikona Sdílet (↑ dole uprostřed) → Přidat na plochu.</div>
+        <div><strong>✅ Hotovo!</strong> Funguje offline, data se ukládají do telefonu.</div>
+      </div>
+      <button class="danger-btn" onclick="clearData()">🗑 Smazat všechna data</button>
+    </div>
+  </div>
+
+  <div id="tabs">
+    <div class="tab active" onclick="showPage('home',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Trénink
+    </div>
+    <div class="tab" onclick="showPage('progress',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Progres
+    </div>
+    <div class="tab" onclick="showPage('settings',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Nastavení
+    </div>
+  </div>
+</div>
+
+<!-- GUIDE MODAL -->
+<div class="mo" id="mo" onclick="handleMoBg(event)">
+  <div class="mo-box" id="mo-box">
+    <div class="mo-handle"></div>
+    <div class="mo-title" id="mo-title"></div>
+    <div class="mo-sub" id="mo-sub"></div>
+    <div id="mo-body"></div>
+    <button class="mo-close" onclick="closeMo()">Zavřít</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// GUIDE DATABASE  (kliknutelné návody)
+// ═══════════════════════════════════════════════════════════
+const GUIDES = {
+
+  // ── ROZCVIČKY ─────────────────────────────────────────────
+  "Dynamický protah kyčlí": {
+    sub: "Rozcvička • 2 min",
+    warn: null,
+    steps: [
+      "Postav se zpříma, chodidla na šíři boků.",
+      "Pomalu kroužíš pánví – jako kdyby ses snažil nakreslit velký kruh boky.",
+      "8 kruhů po směru hodinových ručiček, pak 8 proti.",
+      "Přidej výpad: pravá noha vpřed, pokrč koleno, spusť kyčel dolů a zpět. Střídej.",
+      "Udržuj trup vzpřímený – pohyb vychází z kyčle, ne ze zad.",
+    ],
+    bad: ["Příliš rychlé kroužení – nestačíš zahřát kloub","Pohyb ze zad místo z kyčle","Zadržování dechu"],
+    good: ["Pomalé vědomé kroužení","Velký rozsah – čím větší kruh, tím lepší","Dýchej plynule po celou dobu"]
+  },
+
+  "Rotace ramen a hrudníku": {
+    sub: "Rozcvička • 2 min",
+    warn: "⚠️ Ramena: pohyb vždy pomalý a kontrolovaný. Žádné švihy!",
+    steps: [
+      "Postav se volně, paže volně visí.",
+      "Kroužíš pravou paží vpřed – velký pomalý kruh. 8×, pak vzad 8×.",
+      "Totéž levou paží.",
+      "Obě paže zároveň – kroužení vpřed, pak vzad.",
+      "Přidej rotaci hrudní páteře: ruce za hlavou, otáčíš hrudník vpravo a vlevo. Bedra zůstávají.",
+    ],
+    bad: ["Švihy a rychlé pohyby – přetěžují rotátory","Rotace v bedrech místo hrudní páteři","Ramena u uší – drž je dolů"],
+    good: ["Pomalé plynulé kroužení","Hrudník se otáčí, bedra a kyčle nehybné","Ramena stále dolů a od uší"]
+  },
+
+  "Lehké dřepy s vlastní vahou": {
+    sub: "Rozcvička • 2 min / 15 opakování",
+    warn: null,
+    steps: [
+      "Chodidla na šíři ramen nebo o trochu více, špičky mírně ven.",
+      "Ruce natáhni vpřed pro rovnováhu.",
+      "Pomalu se spouštíš dolů – 3 sekundy dolů, 2 sekundy nahoru.",
+      "Jdi do plného rozsahu – stehna rovnoběžně nebo níže.",
+      "Paty zůstávají pevně na zemi po celou dobu.",
+    ],
+    bad: ["Paty se zvedají – zkrácená lýtka nebo špatná poloha chodidel","Mělké dřepy bez rozsahu – nezahřeješ klouby","Příliš rychlé tempo – rozcvička, ne sprint"],
+    good: ["Pomalý kontrolovaný pohyb","Plný rozsah pohybu","Váha rovnoměrně na celém chodidle"]
+  },
+
+  "Hamstring aktivace": {
+    sub: "Rozcvička • 2 min",
+    warn: null,
+    steps: [
+      "Postav se, pomalu přenášíš váhu na pravou nohu.",
+      "Levou nohu kývneš vpřed a vzad – uvolněný kyv jako kyvadlo.",
+      "8 kyvů na každou stranu, pak přidej výšku.",
+      "Přidej: výpad vpřed, přední noha natažená, hledáš tah v zadní straně stehna.",
+      "Pomalé přechody, bez trhání.",
+    ],
+    bad: ["Statické protahování studených svalů – riskuješ natažení","Příliš prudké výkyvy","Přeskočení před mrtvým tahem – velká chyba"],
+    good: ["Dynamický pohyb – kyvadlo, ne strečink","Zahřej nejprve, pak teprve protahuj","Vždy před mrtvým tahem a rumunským tahem"]
+  },
+
+  "Mobilita hrudní páteře": {
+    sub: "Rozcvička • 2 min",
+    warn: "⚠️ Ramena: tato rozcvička je klíčová – zanedbání vede ke kompenzacím rameny při OHP.",
+    steps: [
+      "Lehni si na záda, kolena pokrčena.",
+      "Ruce za hlavou, lokty ven.",
+      "Pomalu otáčíš hrudník vpravo – levé koleno zůstává na podložce.",
+      "Výdrž 2 sekundy, vrátíš se. 8× každý směr.",
+      "Alternativa ve stoje: ruce na ramenech, rotuj hrudník – bedra nehybná.",
+    ],
+    bad: ["Rotace v bedrech místo hrudní páteři","Příliš krátká výdrž – méně než 2 sekundy","Vynechání při tlakovém tréninku"],
+    good: ["Fixuj bedra, pohybuje se pouze hrudník","8–10 opakování na každou stranu","Dýchej – výdech při rotaci"]
+  },
+
+  "Aktivace rotátorů ramen": {
+    sub: "Rozcvička • 2 min",
+    warn: "⚠️ Ramena: VŽDY před jakýmkoli tlakovým cvikem! Vynechání je nejčastější příčina zranění ramen.",
+    steps: [
+      "Vezmi lehkou gumu nebo cvič bez odporu.",
+      "Loket přitiskni k boku, pokrčený na 90°.",
+      "Pomalu otáčíš předloktí ven od těla – vnější rotace. 15×.",
+      "Pak vnitřní rotace – předloktí k břichu. 15×.",
+      "Obě ramena, pomalý pohyb s plným rozsahem.",
+    ],
+    bad: ["Příliš silný odpor – tohle je aktivace, ne silový trénink","Rychlé trhané pohyby","Loket se oddaluje od těla – pak necvičíš rotátory"],
+    good: ["Velmi lehká zátěž nebo bez odporu","Pomalý kontrolovaný pohyb","Loket pevně u boku po celou dobu"]
+  },
+
+  "Protažení lýtek a kvadricepsů": {
+    sub: "Rozcvička • 2 min",
+    warn: null,
+    steps: [
+      "Krouž kotníky – 10× každý.",
+      "Výkopy nohou: jemné výkopy vpřed a do strany, uvolňuje kyčle.",
+      "Dynamický strečink lýtka: přední noha pokrčena, zadní napnutá, tlačíš patu na zem.",
+      "Kvadriceps: přidej lehký výpad vpřed, pocit tahu v přední straně zadní nohy.",
+      "Tempo pomalé, plynulé přechody.",
+    ],
+    bad: ["Statické protahování bez zahřátí","Příliš agresivní rozsah na studené svaly","Přeskočení před leg pressem"],
+    good: ["Začni od kotníků nahoru","Dynamika – pohyb, ne statická výdrž","2 minuty minimálně"]
+  },
+
+  "Aktivace hýžďových svalů": {
+    sub: "Rozcvička • 2 min",
+    warn: null,
+    steps: [
+      "Lehni si na záda, kolena pokrčena, chodidla na podložce.",
+      "Clamshell: kolena zvedáš a spouštíš jako mušli – 15×.",
+      "Hip thrust s vlastní vahou: zvedáš pánev nahoru, stáhni hýždě, výdrž 2 sec. 10×.",
+      "Plná aktivace: cítíš pálení v hýždi? Jsi na správné cestě.",
+      "Vstaneš a přidáš 5 výpadů na každou nohu.",
+    ],
+    bad: ["Příliš rychlé tempo – nestačíš cítit svaly","Pohyb bez vědomé kontrakce hýždí – cvičíš nohama, ne hýžděmi","Přeskočení před leg pressem"],
+    good: ["Pomalý pohyb s vědomým stahem","Cítíš pálení v hýždi = správně","Vždy před cviky zaměřenými na nohy a hýždě"]
+  },
+
+  "Dynamické výpady": {
+    sub: "Rozcvička • 2 min",
+    warn: null,
+    steps: [
+      "Postav se vzpřímeně, ruce na bocích nebo před sebou.",
+      "Pravá noha vpřed – velký krok, spustíš zadní koleno k zemi (nepřímo na zem!).",
+      "Vrátíš se do stoje, pak levá noha vpřed.",
+      "Střídáš pravou a levou, tempo klidné a kontrolované.",
+      "Přidej rotaci trupu – při výpadu vpravo otočíš hrudník vpravo.",
+    ],
+    bad: ["Příliš malý krok – nezatěžuješ správné svaly","Trup se nakloní dopředu","Zadní koleno bouchá o zem s plnou silou"],
+    good: ["Velký krok – stehno přední nohy rovnoběžně se zemí","Trup vzpřímený po celou dobu","Zadní koleno se pozvolna blíží k zemi"]
+  },
+
+  "Mobilita zápěstí": {
+    sub: "Rozcvička • 1 min",
+    warn: null,
+    steps: [
+      "Kroužíš zápěstím – 10× každým směrem, obě ruce.",
+      "Roztáhni prsty co nejdál, pak zavroucí v pěst. 10×.",
+      "Opři dlaně o zeď nebo podložku, prsty dolů – jemný strečink flexorů.",
+      "Totéž prsty nahoru – strečink extenzorů.",
+    ],
+    bad: ["Vynechání před úzkým bench pressem nebo tlakovými cviky","Příliš agresivní strečink","Rychlé kroužení bez rozsahu"],
+    good: ["1 minuta stačí, ale udělej ji pořádně","Plný rozsah kroužení","Cítíš napětí ve flexorech? Drž 15 sec."]
+  },
+
+  "Celotělové zahřátí": {
+    sub: "Rozcvička • 3 min",
+    warn: null,
+    steps: [
+      "Pochodování na místě s koleny nahoru: 30 sekund.",
+      "Jumping jacks: 30 sekund.",
+      "Rotace trupu – ruce za hlavou, otáčíš se vpravo a vlevo: 20×.",
+      "Ruce kroužíš vpřed i vzad: 10× každý směr.",
+      "Lehké poskakování na místě: 20 sekund.",
+    ],
+    bad: ["Příliš nízká intenzita – pár pomalých kroků nestačí","Přeskočení zahřátí – studené svaly se zraní snáze","Méně než 2 minuty"],
+    good: ["Slabý pot = jsi zahřátý","Střídej různé pohyby","3 minuty je minimum pro celotělový trénink"]
+  },
+
+  "Cat-Cow mobilita": {
+    sub: "Rozcvička • 1 min",
+    warn: null,
+    steps: [
+      "Na čtyřech: ruce pod rameny, kolena pod kyčlemi.",
+      "Nádech – prohneš záda dolů (kráva), hlava nahoru, hrudník vpřed.",
+      "Výdech – zakulatíš záda nahoru (kočka), hlava dolů, pupík dovnitř.",
+      "Pohyb plynule synchronizuj s dechem.",
+      "10 opakování, pak přidej rotaci hrudníku – jedna ruka za hlavu, otáčíš loket ke stropu.",
+    ],
+    bad: ["Příliš rychlé tempo bez synchronizace s dechem","Pohyb pouze v bedrech – má se pohybovat celá páteř","Krátký rozsah – jdi do maxima oběma směry"],
+    good: ["Synchronizuj s dechem – základ cviku","Pohyb od kostrče až po hlavu – vlnovka","10 opakování minimálně"]
+  },
+
+  "Hamstring + zadní řetězec": {
+    sub: "Rozcvička • 2 min",
+    warn: null,
+    steps: [
+      "Postoj na jedné noze, druhá se houpá vpřed a vzad jako kyvadlo.",
+      "8 kyvů každá noha, postupně zvyšuješ rozsah.",
+      "Přidej: výpad vpřed, přední noha natažená (mírně pokrčené koleno), ohýbáš se k ní.",
+      "Cítíš tah v zadní straně stehna = správně.",
+      "Pomalé přechody, nikdy do bolesti.",
+    ],
+    bad: ["Natažená kolena při protahování – přetíží šlachy","Příliš prudké výkyvy","Přeskočení před rumunským MDT nebo MDT"],
+    good: ["Mírně pokrčená kolena","Dynamický pohyb – kyvadlo","Tah v hamstringách = dobrá poloha"]
+  },
+
+  "Aktivace lopatek": {
+    sub: "Rozcvička • 2 min",
+    warn: "⚠️ Ramena: klíčová příprava před shyby, OHP a tahovými cviky.",
+    steps: [
+      "Postoj, paže volně podél těla.",
+      "Stáhni lopatky dolů a k sobě – jako bys chtěl je schovat do zadních kapes kalhot.",
+      "Drž 3 sekundy, uvolníš. 10×.",
+      "Přidej: paže do T (do stran), stáhni lopatky a drž 5 sec. 8×.",
+      "Závěr: pomalé kroužení pažemi – lopatky aktivně pracují.",
+    ],
+    bad: ["Ramena jdou k uším místo dolů","Žádná aktivace před tahovými cviky – záda pak přebírají trapézy","Příliš krátká výdrž – méně než 2 sekundy"],
+    good: ["Lopatky dolů a k sobě – drž vědomě","8–10 opakování s výdrží","Cítíš aktivaci středu zad? Správně."]
+  },
+
+  // ── CVIKY ─────────────────────────────────────────────────
+  "Dřep (Squat)": {
+    sub: "Volné váhy • Základní cvik",
+    warn: null,
+    steps: [
+      "Postoj na šíři ramen, špičky mírně ven (15–30°).",
+      "Hrudník vytáhni nahoru, pohled vpřed – neutrální páteř.",
+      "Nadech, zpevni břicho a hýždě, pak se spouštíš dolů.",
+      "Kolena jdou ve směru špičky – netlačíš je dovnitř ani přehnaně ven.",
+      "Jdi min. do rovnoběžné polohy stehen se zemí, ideálně hlouběji.",
+      "Vydech při tlaku zpět nahoru. Nezamykej kolena nahoře.",
+    ],
+    bad: ["Kolena padají dovnitř (valgus) – nejčastější chyba","Záda se zaoblují – ztráta neutrální páteře","Paty se zvedají – zkrácená lýtka nebo špatná technika","Pohled dolů – způsobuje ohnutí hrudní páteře","Mělký dřep – stehna nesestoupí do rovnoběžné polohy"],
+    good: ["Kolena sledují směr špičky po celou dobu","Záda rovná – hrudník nahoru, pohled vpřed","Paty pevně na zemi – váha na celém chodidle","Plný nebo hluboký rozsah pohybu","Zpevněný core před každým opakováním"]
+  },
+
+  "Bench Press": {
+    sub: "Volné váhy • Základní cvik",
+    warn: "⚠️ Ramena: lokty NIKDY neroztahuj do 90° od těla – hrozí poranění rotátorů.",
+    steps: [
+      "Leh na lavici, stáhni lopatky dolů a k sobě – drž je tak po celou dobu.",
+      "Uchop osu tak, aby zápěstí bylo přímo nad loktem (svislé předloktí).",
+      "Nadech, zpevni tělo – malý přirozený oblouk v bedrech.",
+      "Spouštěj osu pomalu (2–3 sec) k dolní části hrudníku.",
+      "Lehce se dotkneš hrudníku, pak explozivně tlačíš nahoru.",
+      "Lokty drž cca 45–60° od těla – ne kolmo!",
+    ],
+    bad: ["Lokty vytočeny do 90° – přetěžuje rotátory ramen","Záda se zvedají od lavice – ztrácíš oporu","Odskočení tyče od hrudníku – nepomůže, jen zraní","Příliš rychlé spouštění – ztrácíš kontrolu","Výdech při spouštění – správně je výdech nahoru"],
+    good: ["Lokty 45–60° od těla","Lopatky stažené a zapřené do lavice po celou dobu","Pomalé spouštění – 2–3 sekundy","Hrudník se lehce dotkne tyče","Výdech při tlaku nahoru"]
+  },
+
+  "Přítahy v předklonu": {
+    sub: "Volné váhy • Tahový cvik",
+    warn: null,
+    steps: [
+      "Postav se k ose, chodidla na šíři ramen.",
+      "Předklon cca 45° – záda rovná, hrudník nahoru.",
+      "Uchop osu na šíři ramen nebo wider, nádech.",
+      "Táhni lokte dozadu a dolů – jako bys chtěl je schovat za záda.",
+      "Dotáhni osu k břichu nebo spodnímu hrudníku.",
+      "Pomalu spouštíš dolů – plné natažení.",
+    ],
+    bad: ["Kulatá záda – největší riziko zranění bederní páteře","Zhoupnutí tělem pro rozjezd váhy – hybnost, ne síla","Táhnutí přes biceps místo zad – cítíš biceps více než záda?","Příliš vzpřímený postoj – pak to jsou spíše shrugy"],
+    good: ["Záda rovná – hrudník ven po celou dobu","Aktivuj lopatky – stáhni je dolů a k sobě při tahu","Cítíš střed zad a lat? Správně.","Plný rozsah – dolů i nahoru"]
+  },
+
+  "Biceps – jednoručky": {
+    sub: "Volné váhy • Izolační cvik",
+    warn: null,
+    steps: [
+      "Postoj nebo sed, záda rovná.",
+      "Jednoručka volně visí, loket přilepený k tělu.",
+      "Curl nahoru – předloktí se otáčí, dlaň míří ke stropu nahoře.",
+      "Výdrž nahoře 1 sec, pak pomalu dolů – 3 sekundy.",
+      "Dole plně natáhni paži – aktivuje celý biceps.",
+    ],
+    bad: ["Zhoupnutí tělem pro pomoc – pak necvičíš biceps","Loket se pohybuje dopředu – pak to dělá přední deltoid","Nekontrolované spouštění dolů – ekcentrická fáze je klíčová","Příliš těžká váha – způsobuje všechny předchozí chyby"],
+    good: ["Loket jako pevný kloub – hýbe se jen předloktí","Pomalé spouštění – 3 sekundy dolů","Plné natažení dole","Lehčí váha s plným citem > těžší s hybností"]
+  },
+
+  "Triceps – kladka": {
+    sub: "Stroj / kladka • Izolační cvik",
+    warn: null,
+    steps: [
+      "Postav se k kladce, chop rukojeť nadhmatem nebo V-bar.",
+      "Mírný předklon, lokty přilepeny k bokům.",
+      "Tlačíš rukojeti dolů – plné natažení tricepsu.",
+      "Výdrž 1 sec dole, pak pomalu zpět – lokty nepřesahují výšku ramen.",
+      "Lokty zůstávají fixované – pohybuje se jen předloktí.",
+    ],
+    bad: ["Lokty se oddalují od těla – pak to není triceps","Příliš rychlé tempo – ztrácíš rozsah a cit","Nedotáhnutí dolů – zkrácený rozsah znamená méně práce tricepsu","Zhoupnutí zad – pak pomáháš váhou těla"],
+    good: ["Lokty přilepeny k bokům po celou dobu","Plné dotlačení dolů – triceps plně natažen","Pomalý pohyb zpět – 2 sekundy","Zpevněný core, záda vzpřímena"]
+  },
+
+  "Mrtvý tah (Deadlift)": {
+    sub: "Volné váhy • Základní silový cvik",
+    warn: "⚠️ Záda: kulatá záda při mrtvém tahu = velké riziko zranění. Raději sniž váhu!",
+    steps: [
+      "Postoj na šíři boků, chodidla pod osou (přes nohy vidíš 1/3 chodidla).",
+      "Uchop osu nadhmatem nebo kombinovaným úchopem.",
+      "Hrudník ven, záda rovná, pohled 1–2 m před sebe.",
+      "Nádech, zpevni břicho a hýždě jako šíleně.",
+      "Zvedáš TLAČENÍM PŮD NOHAMA – paty tlačíš do podlahy.",
+      "Osa klouže po holeni – musí zůstat blízko těla.",
+      "Nahoře: výdech, stoj vzpřímený, nezakláníš.",
+    ],
+    bad: ["Kulatá záda – největší chyba, riziko výhřezu","Osa odlétá od těla – páka pro záda enormně roste","Zvedání přes záda místo noh – nohy jsou motor","Záklonění na vrcholu – přetěžuje bederní páteř","Pohled dolů – způsobuje kulatá záda"],
+    good: ["Záda jako deska – pevná po celou dobu","Osa klouže po holeni celou cestu","Paty tlačí do podlahy – nohy jsou motor","Nahoře stoj vzpřímený, ne zakloněný","Sniž váhu, pokud záda zaokrouhlují"]
+  },
+
+  "Tlaky nad hlavu (OHP)": {
+    sub: "Volné váhy • Základní cvik",
+    warn: "⚠️ Ramena: NIKDY nespouštěj za hlavu! Pouze do úrovně čela nebo bradky. Při bolesti ramen nahraď tlaky jednoručkami v neutrálním úchopu.",
+    steps: [
+      "Postoj na šíři ramen, osa na přední straně ramen.",
+      "Úchop o trochu větší než šíře ramen, lokty mírně vpřed.",
+      "Nádech, zpevni břicho a hýždě – záda bez hyperlordózy.",
+      "Hlava ustoupí zpět, tlačíš osu přímo nahoru.",
+      "Nahoře hlava zpět pod osu, úplné natažení paží.",
+      "Výdech při tlaku nahoru.",
+    ],
+    bad: ["Prohnutí v bedrech – záda se prohnou do oblouku = přetížení beder","Tyč jde šikmo dopředu místo rovně nahoru","Spouštění za hlavu – impingement syndrom ramen","Nestabilní core – tělo se kymácí"],
+    good: ["Zpevni břicho a hýždě před každým opakováním","Tyč jde přímo nahoru – hlava ustoupí a vrátí se","Spouštěj max. na úroveň čela nebo bradky","Záda bez prohnutí – jako stojíš normálně"]
+  },
+
+  "Shyby / Horní kladka": {
+    sub: "Stroj / kladka • Tahový cvik",
+    warn: null,
+    steps: [
+      "Uchop hrazdu/kladku o trochu více než šíři ramen, nadhmat.",
+      "Stáhni lopatky dolů a k sobě – PŘED zahájením pohybu.",
+      "Táhni lokty dolů k bokům – ne dozadu.",
+      "Hruď míří k tyči – ne hlava k tyči.",
+      "Nahoře výdrž 1 sec, pak plné natažení dolů – lopatky se narovnají.",
+    ],
+    bad: ["Švih tělem pro pomoc – hybnost, ne síla","Ramena jdou k uším na vrcholu","Hlava jde k tyči místo hrudi","Zkrácený rozsah – nenatáhneš paže dolů"],
+    good: ["Lopatky dolů ještě před pohybem","Hruď táhni k tyči","Plný rozsah – nahoře hruď k tyči, dole natažené paže","Pomalé spouštění – 3 sekundy dolů"]
+  },
+
+  "Výpady (Lunges)": {
+    sub: "Volné váhy • Cvik na nohy a rovnováhu",
+    warn: null,
+    steps: [
+      "Postav se vzpřímeně, ruce na bocích nebo s jednoručkami.",
+      "Velký krok vpřed – přední noha dopadne celým chodidlem.",
+      "Spouštíš zadní koleno pomalu dolů – zastaví 2–3 cm nad zemí.",
+      "Přední bérec svislý – koleno nad kotníkem, ne nad špičkou.",
+      "Odrazíš se přední nohou zpět do stoje.",
+    ],
+    bad: ["Přední koleno přesahuje špičku – přetěžuje patelární šlachu","Trup padá dopředu","Zadní koleno bouchá plnou silou o zem","Kroky příliš krátké – nezatěžuješ správné svaly"],
+    good: ["Přední bérec svislý – koleno nad kotníkem","Trup vzpřímený po celou dobu","Zadní koleno se blíží k zemi pomalu a kontrolovaně","Velký krok – stehno přibližně rovnoběžně se zemí"]
+  },
+
+  "Plank": {
+    sub: "Vlastní váha • Izometrický core cvik",
+    warn: null,
+    steps: [
+      "Opři se o předloktí a špičky nohou.",
+      "Tělo tvoří přímou linii od hlavy k patám.",
+      "Stáhni břicho dovnitř a nahoru, zpevni hýždě.",
+      "Pohled na podlahu cca 20 cm před rukama.",
+      "Dýchej pravidelně – nádech nosem, výdech ústy.",
+    ],
+    bad: ["Hýždě příliš nahoru – 'střecha' místo desky","Bedra propadají dolů – prohnutá poloha","Zadržování dechu – snižuje výkon a způsobuje závrať","Hlava věsí dolů nebo příliš nahoru"],
+    good: ["Tělo jako pevná rovná deska","Vědomé stažení břicha a hýždí","Pravidelný dech po celou dobu","Pohled 20 cm před sebe"]
+  },
+
+  "Leg Press": {
+    sub: "Stroj • Cvik na kvadricepsy",
+    warn: null,
+    steps: [
+      "Nastav sedadlo – kolena by neměla přesahovat 90° při spuštění.",
+      "Chodidla na šíři ramen, vyšší na plošině = více hýzdě, níže = více kvadricepsy.",
+      "Spouštíš váhu pomalu – plný rozsah (80–90°).",
+      "Záda a hýždě zůstávají pevně na sedadle.",
+      "Tlačíš paty – ne špičky – pohyb zpět.",
+    ],
+    bad: ["Kolena padají dovnitř – přetěžuje kolena","Záda a hýždě se zvedají od sedadla – riziko zranění páteře","Chodidla příliš nízko – přetěžuje patelární šlachu","Úplné narovnání kolen – uzamčení kloubů je riskantní"],
+    good: ["Kolena ve směru chodidel po celou dobu","Záda a hýždě pevně na opěrce","Zastav pár stupňů před plným narovnáním","Tlačíš přes celé chodidlo – ne jen přes špičky"]
+  },
+
+  "Incline Bench Press (šikmá)": {
+    sub: "Volné váhy • Cvik na horní hrudník",
+    warn: "⚠️ Ramena: úhel šikmé lavice MAX 30–45°! Vyšší úhel přetěžuje ramenní kloub. Lokty drž 45–60° od těla.",
+    steps: [
+      "Nastav lavici na 30–45° (ne více!).",
+      "Stáhni lopatky dolů a k sobě, drž je tak.",
+      "Uchop osu na šíři ramen nebo o trochu více.",
+      "Spouštěj pomalu k horní části hrudníku – 2–3 sekundy.",
+      "Lokty cca 45–60° od těla – ne kolmo.",
+      "Tlačíš nahoru – výdech.",
+    ],
+    bad: ["Úhel lavice přes 45° – pak to zatěžuje ramena, ne hrudník","Lokty příliš ven – přetěžuje rotátory","Záda odlétají od lavice","Spouštění příliš vysoko – k bradě nebo krku"],
+    good: ["Úhel max 45°, ideálně 30°","Lopatky stažené po celou dobu","Lokty 45–60° od těla","Spouštěj k horní části hrudníku"]
+  },
+
+  "Veslování na stroji": {
+    sub: "Stroj • Tahový cvik na záda",
+    warn: null,
+    steps: [
+      "Seď vzpřímeně, hruď opři pevně o opěrku.",
+      "Uchop rukojeti, paže nataženy – tohle je výchozí poloha.",
+      "Stáhni lopatky dolů a k sobě.",
+      "Táhni lokty dozadu co nejdál – lopatky se sejdou.",
+      "Výdrž 1 sec, pak pomalu zpět – plné natažení.",
+    ],
+    bad: ["Zhoupnutí tělem pro rozjezd váhy","Ramena jdou dopředu na konci pohybu – špatný rozsah","Hruď se nezapírá do opěrky – ztrácíš stabilitu","Příliš krátký pohyb – lopatky se neaktivují"],
+    good: ["Hruď pevně na opěrce po celou dobu","Stáhni lopatky k sobě na konci pohybu","Plný rozsah – dotáhni lokty co nejdál dozadu","Pomalé spouštění – 3 sekundy"]
+  },
+
+  "Lateral Raises (ramena)": {
+    sub: "Volné váhy • Izolační cvik",
+    warn: "⚠️ Ramena: používej VELMI lehkou váhu (3–5 kg). Těžší váha způsobuje přetížení a impingement syndrom.",
+    steps: [
+      "Postoj, jednoručky podél těla, lokty mírně pokrčeny.",
+      "Pomalu zvedáš paže do stran – T poloha.",
+      "ZASTAV na úrovni ramen – ne výše!",
+      "Mírný předklon (5–10°) snižuje stres na ramenní kloub.",
+      "Pomalu dolů – 3 sekundy.",
+    ],
+    bad: ["Příliš těžká váha – pak to dělají trapézy, ne deltoid","Ruce jdou nad úroveň ramen – impingement syndrom","Zhoupnutí tělem","Přímé paže – pokrč lokty!"],
+    good: ["Velmi lehká váha – raději méně a cítit svaly","Zastav přesně na úrovni ramen","Mírně pokrčené lokty – snižuje stres na kloub","Pomalý pohyb dolů – 3 sekundy"]
+  },
+
+  "Hack Dřep (stroj)": {
+    sub: "Stroj • Cvik na kvadricepsy",
+    warn: null,
+    steps: [
+      "Záda celá na opěrce, ramena pod polštáři.",
+      "Chodidla na šíři ramen nebo mírně níže na plošině.",
+      "Spouštíš pomalu – plný rozsah, min. rovnoběžně se zemí.",
+      "Kolena jdou ve směru chodidel – ven, ne dovnitř.",
+      "Tlačíš celou plochou chodidla zpět nahoru.",
+    ],
+    bad: ["Kolena padají dovnitř","Záda se oddalují od opěrky","Příliš mělký rozsah","Chodidla příliš nízko – přetěžují kolena"],
+    good: ["Záda celou dobu na opěrce","Kolena v ose chodidel","Plný rozsah – hluboký dřep","Chodidla výše na plošině = méně zátěže na kolena"]
+  },
+
+  "Bench Press – úzký úchop": {
+    sub: "Volné váhy • Cvik na triceps",
+    warn: "⚠️ Ramena: úchop NIKDY není tak úzký, aby k sobě přitiskal ruce. Šíře ramen nebo o 2–4 cm užší. Lokty drž 45° od těla.",
+    steps: [
+      "Lehni na lavici, lopatky stažené a zapřené.",
+      "Uchop osu na šíři ramen (cca 40–50 cm).",
+      "Spouštěj k dolní části hrudníku – lokty 45° od těla.",
+      "Lehce se dotkneš hrudníku, pak tlačíš nahoru.",
+      "Plné natažení nahoře – triceps plně pracuje.",
+    ],
+    bad: ["Příliš úzký úchop – přetěžuje zápěstí a ramena","Lokty kolmo od těla – pak to není triceps, ale přetěžuješ ramena","Spouštění k hornímu hrudníku nebo krku – nesprávná poloha","Rychlé odskočení od hrudníku"],
+    good: ["Úchop na šíři ramen","Lokty 45° od těla","Spouštěj k dolnímu hrudníku","Pomalé spouštění – 2–3 sekundy"]
+  },
+
+  "Rumunský MDT (RDL)": {
+    sub: "Volné váhy • Cvik na hamstringy",
+    warn: null,
+    steps: [
+      "Postoj na šíři boků, osa nebo jednoručky před stehny.",
+      "Mírně pokrčená kolena – drž je TAK po celou dobu.",
+      "Hrudník ven, záda rovná – tohle musí zůstat.",
+      "Spouštíš váhu dolů – osa klouže po stehnech.",
+      "Zastav ve chvíli, kdy cítíš silný tah v hamstringách (obvykle pod kolena).",
+      "Hýždě táhnou zpět a nahoru – vrátíš se do stoje.",
+    ],
+    bad: ["Záda se zaoblují – největší chyba","Kolena se plně narovnají – pak je to klasický MDT","Váha jde daleko od těla – obrovská zátěž na záda","Jdeš příliš dolů – přes svoji mobilitu"],
+    good: ["Záda rovná po celou dobu – hrudník ven","Mírně pokrčená kolena – nemění se","Osa klouže po stehnech","Cítíš tah v hamstringách = správný rozsah, nejdi dál"]
+  },
+
+  "Přítahy jednoručkami": {
+    sub: "Volné váhy • Jednostranný tahový cvik",
+    warn: null,
+    steps: [
+      "Pokrč koleno a polož ho na lavici, stejnostranná ruka rovněž.",
+      "Záda rovnoběžně se zemí, druhá noha na podlaze.",
+      "Jednoručka visí dolů – plné natažení – tohle je start.",
+      "Táhni loket přímou cestou nahoru a mírně dozadu.",
+      "Na vrcholu lopatka stažená k páteři – výdrž 1 sec.",
+      "Pomalu dolů – plné natažení.",
+    ],
+    bad: ["Rotace trupu – otáčíš celé tělo místo tahu zády","Táhnutí přes biceps – cítíš víc biceps než záda?","Zkrácený rozsah dole – nenatáhneš paži","Ruka nebo koleno špatně posazeny na lavici – nestabilita"],
+    good: ["Trup stabilní – nehybný po celou dobu","Aktivuj lopatku – stáhni ji dolů a k páteři při tahu","Plné natažení paže dole","Táhni loket – ne ruku"]
+  },
+
+  "Kliky (nebo stroj hrudník)": {
+    sub: "Vlastní váha / stroj • Cvik na hrudník",
+    warn: null,
+    steps: [
+      "Opři se o dlaně (šíře ramen nebo mírně víc) a špičky.",
+      "Tělo tvoří přímou linii od hlavy k patám – zpevni core a hýždě.",
+      "Pomalu spouštíš hrudník k podlaze – 2–3 sekundy.",
+      "Hrudník se dotkne podlažky (nebo k ní jde co nejblíže).",
+      "Výbušně tlačíš nahoru – plné natažení paží.",
+    ],
+    bad: ["Hýždě příliš nahoru (střecha) nebo záda prohnutá","Lokty příliš ven – stres na ramena","Mělký pohyb – hrudník se nedotýká podložky","Hlava padá dopředu nebo příliš nahoru"],
+    good: ["Tělo jako pevná deska po celou dobu","Lokty cca 45° od těla","Plný rozsah – hrudník dolů","Pohled 20–30 cm před rukama"]
+  },
+
+  "Biceps curl": {
+    sub: "Volné váhy • Izolační cvik",
+    warn: null,
+    steps: [
+      "Postoj nebo sed, záda rovná, jednoručky v rukou.",
+      "Loket přilepený k tělu – pevný kloub.",
+      "Curl nahoru – dlaň se otáčí ke stropu.",
+      "Výdrž nahoře 1 sec – plná kontrakce bicepsu.",
+      "Pomalu dolů – 3 sekundy, plné natažení.",
+    ],
+    bad: ["Zhoupnutí tělem","Loket se pohybuje vpřed","Neúplné natažení dole","Příliš těžká váha"],
+    good: ["Loket jako pevný kloub u těla","Pomalé spouštění – 3 sekundy","Plné natažení dole","Lehčí váha s citem je efektivnější"]
+  },
+
+  "Zkracovačky / Core": {
+    sub: "Vlastní váha • Cvik na břicho",
+    warn: null,
+    steps: [
+      "Lehni na záda, kolena pokrčena, chodidla na podložce.",
+      "Ruce lehce za hlavou – prsty se dotýkají, netlačíš na krk!",
+      "Stáhni břicho, pak zvedáš POUZE lopatky od podložky.",
+      "Výdech při pohybu nahoru.",
+      "Dole lopatky lehce položíš – ne s ránou.",
+    ],
+    bad: ["Tah za krkem – záda a krk jsou pak pod tlakem","Plné sedy – hip flexory přebírají, ne přímý sval","Rychlé trhané pohyby – necítíš svaly","Zadržování dechu"],
+    good: ["Ruce za hlavou – netlačit!","Pouze zvednutí lopatek","Pomalý pohyb – cítíš pálení v břiše","Výdech při pohybu nahoru"]
+  },
+
+  "Upažování (ramena)": {
+    sub: "Volné váhy • Izolační cvik",
+    warn: "⚠️ Ramena: jako u lateral raises – velmi lehká váha! Toto platí dvojnásob.",
+    steps: [
+      "Postoj, jednoručky podél těla.",
+      "Pomalu zvedáš paže do stran – mírně pokrčené lokty.",
+      "Zastav na úrovni ramen – NIKDY výše.",
+      "Pomalý pohyb dolů – 3 sekundy.",
+      "Mírný předklon (5–10°) chrání ramenní kloub.",
+    ],
+    bad: ["Příliš těžká váha – pak to dělají trapézy","Paže nad úrovní ramen – impingement","Zhoupnutí tělem","Přímé paže bez pokrčení loktů"],
+    good: ["Velmi lehká váha – 3–5 kg","Max. na úroveň ramen","Mírně pokrčené lokty","Pomalý pohyb dolů"]
+  },
+
+  "Plank – bok": {
+    sub: "Vlastní váha • Boční core cvik",
+    warn: null,
+    steps: [
+      "Lehni na bok, opři se o předloktí – loket přímo pod ramenem.",
+      "Zvedni pánev – tělo tvoří přímou linii.",
+      "Zpevni core a hýždě, dýchej pravidelně.",
+      "Drž požadovaný čas – začni s 20–30 sec, postupně přidávej.",
+      "Totéž na druhý bok.",
+    ],
+    bad: ["Hýždě padají dolů – prohnutá poloha","Loket není pod ramenem – nestabilita","Zadržování dechu","Hlava nenavazuje na páteř"],
+    good: ["Tělo v přímé linii od hlavy k patám","Loket přesně pod ramenem","Pravidelný dech","Pohled vpřed nebo mírně nahoru"]
+  },
+
+  "Výpady s jednoručkami": {
+    sub: "Volné váhy • Cvik na nohy",
+    warn: null,
+    steps: [
+      "Postav se vzpřímeně, jednoručky v rukou podél těla.",
+      "Velký krok vpřed – přední chodidlo celé na podlaze.",
+      "Spouštíš zadní koleno pomalu k zemi.",
+      "Přední bérec svislý – koleno nad kotníkem.",
+      "Odrazíš se zpět do stoje.",
+    ],
+    bad: ["Trup padá dopředu – kompenzace rovnováhy","Přední koleno před špičkou","Kroky příliš krátké","Nestabilita – kymácení do stran"],
+    good: ["Trup vzpřímený – jednoručky visí přímo dolů","Přední bérec svislý","Velký krok – hluboký výpad","Pohled vpřed, zpevněný core"]
+  },
+
+  "Triceps – přetlak": {
+    sub: "Stroj / kladka • Izolační cvik",
+    warn: null,
+    steps: [
+      "Postav se k kladce, uchop rovnou tyč nebo lano.",
+      "Lokty přilepeny k bokům – tohle se nesmí změnit.",
+      "Tlačíš dolů – plné natažení tricepsu.",
+      "Výdrž 1 sec, pak pomalu zpět – lokty nepřesahují výšku ramen.",
+    ],
+    bad: ["Lokty se oddalují od těla","Zkrácený rozsah","Zhoupnutí zad","Příliš rychlé tempo"],
+    good: ["Lokty pevně u boků","Plné natažení tricepsu dole","Pomalý návrat – 2–3 sekundy","Zpevněný core"]
+  }
+};
+
+// ═══════════════════════════════════════════════════════════
+// WORKOUT DATA
+// ═══════════════════════════════════════════════════════════
+const WO = {
+  A:{name:"Dřep + Hrudník",emoji:"🦵",
+    warmup:[
+      {name:"Dynamický protah kyčlí",dur:"2 min",icon:"🔄"},
+      {name:"Rotace ramen a hrudníku",dur:"2 min",icon:"💫"},
+      {name:"Lehké dřepy s vlastní vahou",dur:"2 min / 15 op.",icon:"🏋️"}
+    ],
+    exercises:[
+      {name:"Dřep (Squat)",sets:3,reps:"6–8",type:"Volné váhy",tip:"Bedra rovná, kolena nad špičkami",ss:null},
+      {name:"Bench Press",sets:3,reps:"6–8",type:"Volné váhy",tip:"Lopatky stažené, lokty 45–60° od těla",ss:null},
+      {name:"Přítahy v předklonu",sets:3,reps:"8–10",type:"Volné váhy",tip:"Táhni lokte dozadu, nezhrbuj záda",ss:null},
+      {name:"Biceps – jednoručky",sets:2,reps:"10–12",type:"Volné váhy",tip:"Superset s tricepsem, pauza 30s",ss:"Superset"},
+      {name:"Triceps – kladka",sets:2,reps:"10–12",type:"Stroj/kladka",tip:"Superset s bicepsem, pauza 60s",ss:"Superset"}
+    ]},
+  B:{name:"Mrtvý tah + Tlaky",emoji:"🏋️",
+    warmup:[
+      {name:"Hamstring aktivace",dur:"2 min",icon:"🦿"},
+      {name:"Mobilita hrudní páteře",dur:"2 min",icon:"🌀"},
+      {name:"Aktivace rotátorů ramen",dur:"2 min",icon:"⚙️"}
+    ],
+    exercises:[
+      {name:"Mrtvý tah (Deadlift)",sets:3,reps:"5–6",type:"Volné váhy",tip:"Záda rovná, hýždě táhnou, osa u těla",ss:null},
+      {name:"Tlaky nad hlavu (OHP)",sets:3,reps:"6–8",type:"Volné váhy",tip:"⚠️ Netlač za hlavu, zpevni core",ss:null},
+      {name:"Shyby / Horní kladka",sets:3,reps:"8–10",type:"Stroj/kladka",tip:"Lopatky dolů, hruď k tyči",ss:null},
+      {name:"Výpady (Lunges)",sets:2,reps:"10/noha",type:"Volné váhy",tip:"Superset s plankem, pauza 30s",ss:"Superset"},
+      {name:"Plank",sets:2,reps:"30–45 s",type:"Vlastní váha",tip:"Superset s výpady, pauza 60s",ss:"Superset"}
+    ]},
+  C:{name:"Leg Press + Šikmá",emoji:"💪",
+    warmup:[
+      {name:"Protažení lýtek a kvadricepsů",dur:"2 min",icon:"🦵"},
+      {name:"Aktivace hýžďových svalů",dur:"2 min",icon:"🍑"},
+      {name:"Rotace ramen a hrudníku",dur:"1 min",icon:"💫"}
+    ],
+    exercises:[
+      {name:"Leg Press",sets:3,reps:"10",type:"Stroj",tip:"Chodidla na šíři ramen, kolena ven",ss:null},
+      {name:"Incline Bench Press (šikmá)",sets:3,reps:"8",type:"Volné váhy",tip:"⚠️ Úhel max 30–45°, lokty 45–60° od těla",ss:null},
+      {name:"Veslování na stroji",sets:3,reps:"10",type:"Stroj",tip:"Hruď na opěrku, táhni lokte dozadu",ss:null},
+      {name:"Lateral Raises (ramena)",sets:2,reps:"12",type:"Volné váhy",tip:"⚠️ Velmi lehká váha! Superset s tricepsem",ss:"Superset"},
+      {name:"Triceps – přetlak",sets:2,reps:"12",type:"Stroj/kladka",tip:"Superset s rameny, pauza 60s",ss:"Superset"}
+    ]},
+  D:{name:"Rumunský MDT + Kliky",emoji:"🔥",
+    warmup:[
+      {name:"Hamstring + zadní řetězec",dur:"2 min",icon:"🦿"},
+      {name:"Mobilita hrudní páteře",dur:"2 min",icon:"🌀"},
+      {name:"Aktivace rotátorů ramen",dur:"1 min",icon:"⚙️"}
+    ],
+    exercises:[
+      {name:"Rumunský MDT (RDL)",sets:3,reps:"8",type:"Volné váhy",tip:"Mírně pokrčená kolena, cítíš hamstringy",ss:null},
+      {name:"Kliky (nebo stroj hrudník)",sets:3,reps:"10",type:"Vlastní váha/stroj",tip:"Plný rozsah, hrudník dole",ss:null},
+      {name:"Přítahy jednoručkami",sets:3,reps:"10",type:"Volné váhy",tip:"Táhni loket k stropu, záda rovná",ss:null},
+      {name:"Biceps curl",sets:2,reps:"12",type:"Volné váhy",tip:"Superset se zkracovačkami, pauza 30s",ss:"Superset"},
+      {name:"Zkracovačky / Core",sets:2,reps:"15",type:"Vlastní váha",tip:"Superset s bicepsem, pauza 60s",ss:"Superset"}
+    ]},
+  E:{name:"Hack Dřep + Bench úzký",emoji:"⚡",
+    warmup:[
+      {name:"Dynamické výpady",dur:"2 min",icon:"🏃"},
+      {name:"Aktivace rotátorů ramen",dur:"2 min",icon:"⚙️"},
+      {name:"Mobilita zápěstí",dur:"1 min",icon:"🤲"}
+    ],
+    exercises:[
+      {name:"Hack Dřep (stroj)",sets:3,reps:"8",type:"Stroj",tip:"Záda na opěrce, chodidla vpřed",ss:null},
+      {name:"Bench Press – úzký úchop",sets:3,reps:"8",type:"Volné váhy",tip:"⚠️ Úchop na šíři ramen, lokty 45° od těla",ss:null},
+      {name:"Přítahy jednoručkami",sets:3,reps:"10",type:"Volné váhy",tip:"Aktivuj lopatku, ne rameno",ss:null},
+      {name:"Upažování (ramena)",sets:2,reps:"12",type:"Volné váhy",tip:"⚠️ Velmi lehká váha! Superset s plankem",ss:"Superset"},
+      {name:"Plank – bok",sets:2,reps:"30 s/str.",type:"Vlastní váha",tip:"Superset s rameny, pauza 60s",ss:"Superset"}
+    ]},
+  F:{name:"MDT lehčí + Tlaky",emoji:"🎯",
+    warmup:[
+      {name:"Celotělové zahřátí",dur:"3 min",icon:"🔥"},
+      {name:"Cat-Cow mobilita",dur:"1 min",icon:"🐱"},
+      {name:"Aktivace rotátorů ramen",dur:"1 min",icon:"⚙️"}
+    ],
+    exercises:[
+      {name:"Mrtvý tah (Deadlift)",sets:3,reps:"6",type:"Volné váhy",tip:"Odlehčení – zaměř se na techniku",ss:null},
+      {name:"Tlaky nad hlavu (OHP)",sets:3,reps:"8",type:"Volné váhy",tip:"⚠️ Kontrolovaný pohyb, netlač za hlavu",ss:null},
+      {name:"Shyby / Horní kladka",sets:3,reps:"10",type:"Stroj/kladka",tip:"Lopatky dolů a k sobě",ss:null},
+      {name:"Výpady s jednoručkami",sets:2,reps:"10",type:"Volné váhy",tip:"Superset s bicepsem, pauza 30s",ss:"Superset"},
+      {name:"Biceps – jednoručky",sets:2,reps:"12",type:"Volné váhy",tip:"Superset s výpady, pauza 60s",ss:"Superset"}
+    ]},
+  G:{name:"Lehký dřep + Veslování",emoji:"💡",
+    warmup:[
+      {name:"Celotělové zahřátí",dur:"2 min",icon:"🔥"},
+      {name:"Dynamický protah kyčlí",dur:"2 min",icon:"🔄"},
+      {name:"Rotace ramen a hrudníku",dur:"1 min",icon:"💫"}
+    ],
+    exercises:[
+      {name:"Dřep (Squat)",sets:3,reps:"10",type:"Volné váhy",tip:"Odlehčení – plný rozsah pohybu",ss:null},
+      {name:"Bench Press",sets:3,reps:"10",type:"Volné váhy",tip:"Lehčí váha, cítíš prsní svaly",ss:null},
+      {name:"Veslování na stroji",sets:3,reps:"10",type:"Stroj",tip:"Plný rozsah, hruď na opěrce",ss:null},
+      {name:"Triceps – kladka",sets:2,reps:"12",type:"Stroj/kladka",tip:"Superset s core, pauza 30s",ss:"Superset"},
+      {name:"Zkracovačky / Core",sets:2,reps:"15",type:"Vlastní váha",tip:"Superset s tricepsem, pauza 60s",ss:"Superset"}
+    ]},
+  H:{name:"Rumunský + OHP + Shyby",emoji:"🏆",
+    warmup:[
+      {name:"Hamstring + zadní řetězec",dur:"2 min",icon:"🦿"},
+      {name:"Aktivace lopatek",dur:"2 min",icon:"🪶"},
+      {name:"Aktivace rotátorů ramen",dur:"1 min",icon:"⚙️"}
+    ],
+    exercises:[
+      {name:"Rumunský MDT (RDL)",sets:3,reps:"8",type:"Volné váhy",tip:"Mírně pokrčená kolena, cítíš hamstringy",ss:null},
+      {name:"Tlaky nad hlavu (OHP)",sets:3,reps:"8",type:"Volné váhy",tip:"⚠️ Plný rozsah, bez prohnutí v zádech",ss:null},
+      {name:"Shyby / Horní kladka",sets:3,reps:"8",type:"Stroj/kladka",tip:"Lopatky dolů, hruď k tyči",ss:null},
+      {name:"Upažování (ramena)",sets:2,reps:"12",type:"Volné váhy",tip:"⚠️ Velmi lehká váha! Superset s bicepsem",ss:"Superset"},
+      {name:"Biceps – jednoručky",sets:2,reps:"12",type:"Volné váhy",tip:"Superset s rameny, pauza 60s",ss:"Superset"}
+    ]}
+};
+
+// ═══════════════════════════════════════════════════════════
+// STATE & STORAGE
+// ═══════════════════════════════════════════════════════════
+let ST={logs:{},history:[],streak:0,lastW:null};
+let curW=null,timerIv=null,timerSec=0,selW=null,doneSets={};
+
+function save(){localStorage.setItem('gt_v4',JSON.stringify(ST));}
+function load(){try{const r=localStorage.getItem('gt_v4');if(r)ST={...ST,...JSON.parse(r)};}catch(e){}}
+load();
+document.getElementById('nav-date').textContent=new Date().toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'long'});
+document.getElementById('streak').textContent=(ST.streak||0)+'🔥';
+renderGrid();
+
+// ═══════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════
+function showPage(n,tab){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+n).classList.add('active');
+  tab.classList.add('active');
+  if(n==='progress')renderProgress();
+  if(n==='settings')renderSettings();
+}
+
+// ═══════════════════════════════════════════════════════════
+// HOME / WORKOUT
+// ═══════════════════════════════════════════════════════════
+function renderGrid(){
+  const g=document.getElementById('wgrid'); g.innerHTML='';
+  Object.keys(WO).forEach(k=>{
+    const b=document.createElement('div');
+    b.className='wbtn';
+    b.innerHTML=`<div class="wletter">${k}</div><div class="wname">${WO[k].emoji} ${WO[k].name}</div>`;
+    b.onclick=()=>selectW(k,b);
+    g.appendChild(b);
+  });
+}
+
+function selectW(k,btn){
+  document.querySelectorAll('.wbtn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel'); selW=k;
+  document.getElementById('warmup-sec').style.display='block';
+  document.getElementById('workout-sec').style.display='none';
+  const list=document.getElementById('warmup-list'); list.innerHTML='';
+  WO[k].warmup.forEach(item=>{
+    const el=document.createElement('div');
+    el.className='warmup-item';
+    el.innerHTML=`
+      <div class="warmup-icon">${item.icon}</div>
+      <div class="warmup-info">
+        <div class="warmup-name" onclick="openGuide('${item.name.replace(/'/g,"\\'")}')">${item.name}</div>
+        <div class="warmup-dur">${item.dur} · klikni pro návod</div>
+      </div>`;
+    list.appendChild(el);
+  });
+}
+
+function startWorkout(){
+  if(!selW)return;
+  curW=selW; doneSets={};
+  document.getElementById('warmup-sec').style.display='none';
+  const ws=document.getElementById('workout-sec'); ws.style.display='block';
+  timerSec=0; clearInterval(timerIv);
+  timerIv=setInterval(()=>{
+    timerSec++;
+    const el=document.getElementById('wt');
+    if(el)el.textContent=String(Math.floor(timerSec/60)).padStart(2,'0')+':'+String(timerSec%60).padStart(2,'0');
+  },1000);
+  const w=WO[curW]; const tot=w.exercises.reduce((a,e)=>a+e.sets,0);
+  let html=`<div class="timer-bar">
+    <div><div class="timer-lbl">Čas</div><div class="timer-val" id="wt">00:00</div></div>
+    <div style="text-align:right"><div class="timer-lbl">Série</div><div class="timer-val" id="sd">0/${tot}</div></div>
+  </div><h2>💪 CVIKY</h2>
+  <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Klikni na název cviku pro detailní návod →</p>
+  <div id="el">`;
+
+  w.exercises.forEach((ex,ei)=>{
+    const ll=(ST.logs[ex.name]||[]).slice(-3);
+    const llt=ll.length?'Naposledy: '+ll.map(l=>`${l.weight}kg×${l.reps}`).join(', '):'Zatím žádný záznam';
+    const sc2=Array.from({length:ex.sets},(_,si)=>`<div class="chip" id="c-${ei}-${si}" onclick="toggleS(${ei},${si})">${si+1}.</div>`).join('');
+    const sstag=ex.ss?`<span class="ss-tag">⚡${ex.ss}</span>`:'';
+    const wh=ll.length?ll[ll.length-1].weight+'kg':'kg';
+    const rh=ll.length?ll[ll.length-1].reps+' op.':'op.';
+    html+=`<div class="ex-item">
+      <div class="ex-header">
+        <div>
+          <div class="ex-name" onclick="openGuide('${ex.name.replace(/'/g,"\\'")}')">${ex.name} <span style="font-size:11px;color:var(--muted);font-weight:400">ℹ︎</span></div>
+          <div class="ex-meta">${ex.type} · ${ex.sets}×${ex.reps}</div>
+        </div>
+        ${sstag}
+      </div>
+      <div class="ex-tip">💡 ${ex.tip}</div>
+      <div class="sets-row">${sc2}</div>
+      <div class="log-row">
+        <input class="inp" type="number" placeholder="${wh}" id="w-${ei}" inputmode="decimal" step="0.5">
+        <input class="inp" type="number" placeholder="${rh}" id="r-${ei}" inputmode="numeric">
+        <button class="log-btn" onclick="logEx(${ei})">+ Log</button>
+      </div>
+      <div class="last-log" id="ll-${ei}">${llt}</div>
+    </div>`;
+  });
+  html+=`</div>
+  <button class="start-btn" style="margin-top:16px" onclick="finishW()">DOKONČIT TRÉNINK ✓</button>
+  <button class="start-btn sec" onclick="cancelW()">Zrušit</button>`;
+  ws.innerHTML=html;
+}
+
+function toggleS(ei,si){
+  const k=`${ei}-${si}`; doneSets[k]=!doneSets[k];
+  const c=document.getElementById(`c-${ei}-${si}`); if(c)c.classList.toggle('done',doneSets[k]);
+  const w=WO[curW]; const tot=w.exercises.reduce((a,e)=>a+e.sets,0);
+  const done=Object.values(doneSets).filter(Boolean).length;
+  const sd=document.getElementById('sd'); if(sd)sd.textContent=done+'/'+tot;
+}
+
+function logEx(ei){
+  const ex=WO[curW].exercises[ei];
+  const we=document.getElementById('w-'+ei),re=document.getElementById('r-'+ei);
+  const weight=parseFloat(we.value),reps=parseInt(re.value);
+  if(isNaN(weight)||isNaN(reps)){toast('Zadej váhu a počet opakování');return;}
+  if(!ST.logs[ex.name])ST.logs[ex.name]=[];
+  ST.logs[ex.name].push({date:new Date().toISOString(),weight,reps,sets:ex.sets,workout:curW});
+  save();
+  const ll=document.getElementById('ll-'+ei);
+  if(ll)ll.textContent='Naposledy: '+ST.logs[ex.name].slice(-3).map(l=>`${l.weight}kg×${l.reps}`).join(', ');
+  we.value=''; re.value='';
+  toast(`✓ ${ex.name}: ${weight}kg × ${reps}`);
+}
+
+function finishW(){
+  clearInterval(timerIv);
+  ST.history.push({date:new Date().toISOString(),workoutId:curW,duration:timerSec});
+  const today=new Date().toDateString();
+  if(ST.lastW!==today){ST.streak=(ST.streak||0)+1;ST.lastW=today;}
+  save();
+  const mins=Math.floor(timerSec/60);
+  document.getElementById('workout-sec').innerHTML=`<div class="finish">
+    <div style="font-size:52px;margin-bottom:12px">🏆</div>
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:36px;color:var(--accent)">HOTOVO!</div>
+    <div style="margin:10px 0 4px;font-size:16px;color:var(--muted)">Čas: <strong style="color:var(--text)">${mins} min</strong></div>
+    <div style="font-size:15px;color:var(--accent2);margin-bottom:28px">Série: ${ST.streak}🔥</div>
+    <button class="start-btn" onclick="resetW()">NOVÝ TRÉNINK</button>
+  </div>`;
+  document.getElementById('streak').textContent=ST.streak+'🔥';
+}
+
+function cancelW(){clearInterval(timerIv);resetW();}
+function resetW(){
+  curW=null; doneSets={}; timerSec=0;
+  document.getElementById('workout-sec').style.display='none';
+  document.getElementById('warmup-sec').style.display='none';
+  document.querySelectorAll('.wbtn').forEach(b=>b.classList.remove('sel'));
+  renderGrid();
+}
+
+// ═══════════════════════════════════════════════════════════
+// GUIDE MODAL
+// ═══════════════════════════════════════════════════════════
+function openGuide(name){
+  const g=GUIDES[name];
+  if(!g){toast('Návod nenalezen');return;}
+  document.getElementById('mo-title').textContent=name;
+  document.getElementById('mo-sub').textContent=g.sub||'';
+
+  let body='';
+  if(g.warn){
+    body+=`<div class="warn-box"><strong>⚠️ Upozornění</strong>${g.warn}</div>`;
+  }
+  if(g.steps&&g.steps.length){
+    body+=`<div class="guide-section">
+      <div class="guide-label">📋 Jak správně provést</div>
+      <ol class="guide-steps steps">
+        ${g.steps.map(s=>`<li>${s}</li>`).join('')}
+      </ol>
+    </div>`;
+  }
+  if(g.bad&&g.bad.length){
+    body+=`<div class="guide-section">
+      <div class="guide-label">❌ Nejčastější chyby</div>
+      <ul class="guide-steps bad">
+        ${g.bad.map(s=>`<li>${s}</li>`).join('')}
+      </ul>
+    </div>`;
+  }
+  if(g.good&&g.good.length){
+    body+=`<div class="guide-section">
+      <div class="guide-label">✅ Jak je opravit</div>
+      <ul class="guide-steps good">
+        ${g.good.map(s=>`<li>${s}</li>`).join('')}
+      </ul>
+    </div>`;
+  }
+  document.getElementById('mo-body').innerHTML=body;
+  document.getElementById('mo').classList.add('open');
+  document.getElementById('mo-box').scrollTop=0;
+}
+
+function handleMoBg(e){if(e.target.id==='mo')closeMo();}
+function closeMo(){document.getElementById('mo').classList.remove('open');}
+
+// ═══════════════════════════════════════════════════════════
+// MINI CHARTS – pure canvas, no external lib
+// ═══════════════════════════════════════════════════════════
+function drawBarChart(canvasId, labels, data, barColor, gridColor){
+  const cv=document.getElementById(canvasId);
+  if(!cv)return;
+  const dpr=window.devicePixelRatio||1;
+  const W=cv.offsetWidth||300, H=160;
+  cv.width=W*dpr; cv.height=H*dpr;
+  cv.style.width=W+'px'; cv.style.height=H+'px';
+  const ctx=cv.getContext('2d');
+  ctx.scale(dpr,dpr);
+  const pad={t:10,r:10,b:30,l:38};
+  const iW=W-pad.l-pad.r, iH=H-pad.t-pad.b;
+  ctx.clearRect(0,0,W,H);
+  if(!data.length){
+    ctx.fillStyle='#6b6b85'; ctx.font='12px system-ui';
+    ctx.fillText('Zatím žádná data',pad.l+10,H/2); return;
+  }
+  const maxV=Math.max(...data,1);
+  // grid lines
+  for(let i=0;i<=4;i++){
+    const y=pad.t+iH*(1-i/4);
+    ctx.strokeStyle=gridColor; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+iW,y); ctx.stroke();
+    ctx.fillStyle='#6b6b85'; ctx.font='10px system-ui'; ctx.textAlign='right';
+    ctx.fillText(Math.round(maxV*i/4),pad.l-4,y+3);
+  }
+  // bars
+  const bw=Math.max(4, iW/data.length*0.6);
+  const gap=iW/data.length;
+  data.forEach((v,i)=>{
+    const bh=iH*(v/maxV);
+    const x=pad.l+gap*i+(gap-bw)/2;
+    const y=pad.t+iH-bh;
+    ctx.fillStyle=barColor;
+    ctx.strokeStyle='#e8ff47';
+    ctx.lineWidth=1.5;
+    const r=Math.min(4,bw/2);
+    ctx.beginPath();
+    ctx.moveTo(x+r,y); ctx.lineTo(x+bw-r,y);
+    ctx.quadraticCurveTo(x+bw,y,x+bw,y+r);
+    ctx.lineTo(x+bw,y+bh); ctx.lineTo(x,y+bh);
+    ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
+    ctx.fill(); ctx.stroke();
+    // label
+    ctx.fillStyle='#6b6b85'; ctx.font='9px system-ui'; ctx.textAlign='center';
+    ctx.fillText(labels[i]||'', x+bw/2, H-pad.b+12);
+  });
+}
+
+function drawLineChart(canvasId, labels, data, lineColor, gridColor){
+  const cv=document.getElementById(canvasId);
+  if(!cv)return;
+  const dpr=window.devicePixelRatio||1;
+  const W=cv.offsetWidth||300, H=160;
+  cv.width=W*dpr; cv.height=H*dpr;
+  cv.style.width=W+'px'; cv.style.height=H+'px';
+  const ctx=cv.getContext('2d');
+  ctx.scale(dpr,dpr);
+  const pad={t:10,r:10,b:30,l:42};
+  const iW=W-pad.l-pad.r, iH=H-pad.t-pad.b;
+  ctx.clearRect(0,0,W,H);
+  if(!data.length){
+    ctx.fillStyle='#6b6b85'; ctx.font='12px system-ui';
+    ctx.fillText('Zatím žádná data',pad.l+10,H/2); return;
+  }
+  const minV=Math.min(...data); const maxV=Math.max(...data,minV+1);
+  const rng=maxV-minV||1;
+  // grid
+  for(let i=0;i<=4;i++){
+    const y=pad.t+iH*(1-i/4);
+    ctx.strokeStyle=gridColor; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+iW,y); ctx.stroke();
+    ctx.fillStyle='#6b6b85'; ctx.font='10px system-ui'; ctx.textAlign='right';
+    ctx.fillText((minV+rng*i/4).toFixed(1)+'kg',pad.l-3,y+3);
+  }
+  // fill area
+  const pts=data.map((v,i)=>({
+    x:pad.l+(iW/(data.length-1||1))*i,
+    y:pad.t+iH*(1-(v-minV)/rng)
+  }));
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for(let i=1;i<pts.length;i++){
+    const cx=(pts[i-1].x+pts[i].x)/2;
+    ctx.bezierCurveTo(cx,pts[i-1].y,cx,pts[i].y,pts[i].x,pts[i].y);
+  }
+  ctx.lineTo(pts[pts.length-1].x, pad.t+iH);
+  ctx.lineTo(pts[0].x, pad.t+iH);
+  ctx.closePath();
+  ctx.fillStyle='rgba(71,200,255,0.12)'; ctx.fill();
+  // line
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for(let i=1;i<pts.length;i++){
+    const cx=(pts[i-1].x+pts[i].x)/2;
+    ctx.bezierCurveTo(cx,pts[i-1].y,cx,pts[i].y,pts[i].x,pts[i].y);
+  }
+  ctx.strokeStyle=lineColor; ctx.lineWidth=2.5; ctx.stroke();
+  // dots + labels
+  pts.forEach((p,i)=>{
+    ctx.beginPath(); ctx.arc(p.x,p.y,4,0,Math.PI*2);
+    ctx.fillStyle=lineColor; ctx.fill();
+    ctx.fillStyle='#6b6b85'; ctx.font='9px system-ui'; ctx.textAlign='center';
+    ctx.fillText(labels[i]||'', p.x, H-pad.b+12);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// PROGRESS
+// ═══════════════════════════════════════════════════════════
+function renderProgress(){
+  const tw=ST.history.length,ae=Object.keys(ST.logs).length;
+  let tv=0;Object.values(ST.logs).forEach(logs=>logs.forEach(l=>{tv+=l.weight*l.reps*l.sets;}));
+  document.getElementById('stats-grid').innerHTML=`
+    <div class="stat-card"><div class="stat-val">${tw}</div><div class="stat-lbl">Tréninky</div></div>
+    <div class="stat-card"><div class="stat-val">${ST.streak||0}🔥</div><div class="stat-lbl">Série</div></div>
+    <div class="stat-card"><div class="stat-val">${ae}</div><div class="stat-lbl">Cviky</div></div>
+    <div class="stat-card"><div class="stat-val">${Math.round(tv/1000)}t</div><div class="stat-lbl">Zdvihnuto</div></div>`;
+
+  const l8=ST.history.slice(-8);
+  const labs=l8.map(h=>{const d=new Date(h.date);return d.getDate()+'.'+(d.getMonth()+1)+'.';});
+  const vols=l8.map(h=>{let v=0;(WO[h.workoutId]||{exercises:[]}).exercises.forEach(ex=>{(ST.logs[ex.name]||[]).filter(l=>l.workout===h.workoutId).slice(-1).forEach(l=>{v+=l.weight*l.reps*l.sets;});});return v;});
+  setTimeout(()=>drawBarChart('volChart',labs,vols,'rgba(232,255,71,0.25)','#2a2a3a'),50);
+
+  const sel=document.getElementById('ex-sel');
+  sel.innerHTML='<option value="">-- Vyber cvik --</option>';
+  Object.keys(ST.logs).forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);});
+  if(Object.keys(ST.logs).length)sel.value=Object.keys(ST.logs)[0];
+  updateExChart();
+
+  const all=[];Object.entries(ST.logs).forEach(([n,logs])=>logs.forEach(l=>all.push({name:n,...l})));
+  all.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const hl=document.getElementById('hist-list');
+  if(!all.length){hl.innerHTML='<div style="color:var(--muted);font-size:13px;padding:12px 0">Zatím žádné záznamy.</div>';return;}
+  hl.innerHTML=all.slice(0,20).map(l=>{
+    const d=new Date(l.date);
+    return `<div class="hist-item"><div><div style="font-size:13px;font-weight:500">${l.name}</div><div class="hist-date">${d.toLocaleDateString('cs-CZ',{day:'numeric',month:'short'})} ${d.toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})}</div></div><div class="hist-val">${l.weight}kg × ${l.reps}</div></div>`;
+  }).join('');
+}
+
+function updateExChart(){
+  const name=document.getElementById('ex-sel').value;
+  const logs=name?(ST.logs[name]||[]):[];
+  const labs=logs.map(l=>{const d=new Date(l.date);return d.getDate()+'.'+(d.getMonth()+1)+'.';});
+  const data=logs.map(l=>l.weight);
+  setTimeout(()=>drawLineChart('exChart',labs,data,'#47c8ff','#2a2a3a'),50);
+}
+
+// ═══════════════════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════════════════
+function renderSettings(){
+  document.getElementById('tot-logs').textContent=Object.values(ST.logs).reduce((a,v)=>a+v.length,0);
+  document.getElementById('tot-w').textContent=ST.history.length;
+}
+function clearData(){
+  if(confirm('Smazat všechna data?')){ST={logs:{},history:[],streak:0,lastW:null};save();toast('Data smazána');renderSettings();}
+}
+
+// ═══════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════
+let tt;
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2500);
+}
+</script>
+</body>
+</html>
